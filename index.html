@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Derivadas Paso a Paso</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffe4ec;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #d63384;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 10px;
+            font-size: 16px;
+            border: 2px solid #d63384;
+            border-radius: 8px;
+        }
+
+        button {
+            background-color: #f8bbd0;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        #steps {
+            text-align: left;
+            margin: 20px auto;
+            padding: 15px;
+            background-color: #fff0f5;
+            border: 1px solid #d63384;
+            border-radius: 10px;
+            max-width: 700px;
+        }
+
+        #plot {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Calculadora de Derivadas</h1>
+    <p>Ingresa una función para derivar (por ejemplo: x^2 + 3/x):</p>
+    <input type="text" id="input" placeholder="f(x) =">
+    <button onclick="resolverDerivada()">Resolver</button>
+
+    <div id="steps"></div>
+    <div id="plot"></div>
+
+    <script>
+        function resolverDerivada() {
+            const input = document.getElementById("input").value;
+            const stepsDiv = document.getElementById("steps");
+            const plotDiv = document.getElementById("plot");
+
+            try {
+                // Paso 1: Mostrar la función original
+                let pasos = `<h2>Procedimiento paso a paso</h2>`;
+                pasos += `<p><strong>Paso 1:</strong> Función original: f(x) = ${input}</p>`;
+
+                // Paso 2: Reescribir fracciones o potencias si es posible
+                const rewritten = input.replace(/\/(\w+)/g, '*($1)^-1');
+                pasos += `<p><strong>Paso 2:</strong> Reescribiendo fracciones/potencias: f(x) = ${rewritten}</p>`;
+
+                // Paso 3: Aplicar reglas de derivación básicas (mostrado simbólicamente)
+                pasos += `<p><strong>Paso 3:</strong> Identificamos qué reglas de derivación aplican: suma, producto, cociente, cadena, potencias.</p>`;
+
+                // Paso 4: Calcular derivada con math.js
+                const f = math.parse(input);
+                const fDerivada = math.derivative(f, 'x');
+                pasos += `<p><strong>Paso 4:</strong> Aplicamos la derivación usando las reglas: f'(x) = ${fDerivada.toString()}</p>`;
+
+                // Paso 5: Simplificar expresión derivada
+                const fSimplificada = math.simplify(fDerivada);
+                pasos += `<p><strong>Paso 5:</strong> Simplificamos la derivada: f'(x) = ${fSimplificada.toString()}</p>`;
+
+                // Paso 6: Evaluar algunos puntos
+                pasos += `<p><strong>Paso 6:</strong> Evaluamos f'(x) en x = 1, 2, 3:</p>`;
+                [1, 2, 3].forEach(x => {
+                    const valor = fSimplificada.evaluate({ x });
+                    pasos += `<p>f'(${x}) = ${valor}</p>`;
+                });
+
+                // Paso 7: Verificar con f(x+h) - f(x)/h
+                pasos += `<p><strong>Paso 7:</strong> Confirmamos con el método del límite (f(x+h)-f(x))/h para x=1, h→0.</p>`;
+                const h = 0.0001;
+                const fx = f.evaluate({ x: 1 });
+                const fxh = f.evaluate({ x: 1 + h });
+                const aprox = (fxh - fx) / h;
+                pasos += `<p>Aproximación f'(1) ≈ (${fxh.toFixed(5)} - ${fx.toFixed(5)}) / ${h} = ${aprox.toFixed(5)}</p>`;
+
+                // Paso 8: Concluir derivada final
+                pasos += `<p><strong>Paso 8:</strong> Derivada final simplificada: <strong>f'(x) = ${fSimplificada.toString()}</strong></p>`;
+
+                stepsDiv.innerHTML = pasos;
+
+                // Graficar función original y su derivada
+                const x_vals = Array.from({ length: 100 }, (_, i) => -10 + i * 0.2);
+                const y_vals_f = x_vals.map(x => {
+                    try { return f.evaluate({ x }); } catch { return null; }
+                });
+                const y_vals_f_deriv = x_vals.map(x => {
+                    try { return fSimplificada.evaluate({ x }); } catch { return null; }
+                });
+
+                Plotly.newPlot(plotDiv, [
+                    {
+                        x: x_vals,
+                        y: y_vals_f,
+                        mode: 'lines',
+                        name: 'f(x)',
+                        line: { color: '#d63384' }
+                    },
+                    {
+                        x: x_vals,
+                        y: y_vals_f_deriv,
+                        mode: 'lines',
+                        name: "f'(x)",
+                        line: { color: '#ff77aa', dash: 'dot' }
+                    }
+                ], {
+                    title: 'Gráfica de f(x) y su derivada',
+                    paper_bgcolor: '#ffe4ec',
+                    plot_bgcolor: '#fff0f5',
+                    font: { color: '#333' }
+                });
+
+            } catch (err) {
+                stepsDiv.innerHTML = `<p style='color:red'>Error al procesar la función: ${err.message}</p>`;
+            }
+        }
+    </script>
+</body>
+
+</html>
